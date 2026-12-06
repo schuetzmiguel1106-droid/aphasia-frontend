@@ -1,13 +1,15 @@
 {
   "expo": {
-    "name": "aphasie-app",
+    "name": "Sprechhilfe",
     "slug": "aphasie-app",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "bundleIdentifier": "de.sprechhilfe.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,10 +18,46 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "de.sprechhilfe.app",
+      "backgroundColor": "#EDF0F3"
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Die App braucht Zugriff auf Fotos, damit die Familie eigene Bilder für Sätze auswählen kann.",
+          "cameraPermission": "Die App braucht die Kamera, damit die Familie Fotos für eigene Sätze aufnehmen kann.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "LANDSCAPE"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ]
+    ],
+    "scheme": "sprechhilfe",
+    "backgroundColor": "#EDF0F3",
+    "experiments": {
+      "typedRoutes": false
     }
   }
 }
