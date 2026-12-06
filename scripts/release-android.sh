@@ -24,6 +24,14 @@ if [[ ! -f "$KEYPROPS" ]]; then
   exit 1
 fi
 
+if [[ -n "$PUBLISH" ]]; then
+  if [[ -n "$(git status --porcelain)" ]]; then
+    echo "Fehler: Es gibt nicht committete Änderungen. Erst committen, dann veröffentlichen." >&2
+    exit 1
+  fi
+  gh auth status >/dev/null 2>&1 || { echo "Fehler: GitHub CLI ist nicht angemeldet. Erst: gh auth login" >&2; exit 1; }
+fi
+
 if [[ -n "$NEW_VERSION" ]]; then
   [[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version bitte als 1.2.3 angeben." >&2; exit 1; }
   node -e '
@@ -59,9 +67,9 @@ APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
 echo "✓ $OUT ($(du -h "$OUT" | cut -f1))"
 
 if [[ -n "$PUBLISH" ]]; then
-  if [[ -n "$(git status --porcelain)" ]]; then
-    echo "Hinweis: Es gibt nicht committete Änderungen. Erst committen und pushen, dann veröffentlichen." >&2
-    exit 1
+  if [[ -n "$(git status --porcelain app.json)" ]]; then
+    git add app.json
+    git commit -q -m "Version $VERSION"
   fi
   git push
   gh release create "v$VERSION" "$OUT" --title "Sprechhilfe $VERSION" --notes "${NOTES:-Neue Version $VERSION.}"
