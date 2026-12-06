@@ -20,7 +20,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "de.sprechhilfe.app",
-      "backgroundColor": "#EDF0F3"
+      "backgroundColor": "#EDF0F3",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -52,12 +56,18 @@
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "scheme": "sprechhilfe",
     "backgroundColor": "#EDF0F3",
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "updates": {
+        "githubRepo": "schuetzmiguel1106-droid/aphasia-frontend"
+      }
     }
   }
 }

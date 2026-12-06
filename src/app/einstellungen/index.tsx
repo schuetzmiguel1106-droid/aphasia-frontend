@@ -9,6 +9,7 @@ import { fieldUsable, isValidPin } from '../../domain/fieldRules';
 import type { Field, Hand } from '../../domain/types';
 import { Pictogram } from '../../pictograms';
 import { speech, Voice } from '../../services/speech';
+import { checkForUpdate, currentVersion, downloadAndInstall, UpdateInfo, updatesSupported } from '../../services/updates';
 import { useApp } from '../../state/appStore';
 import { goSettings, goStart } from '../../state/nav';
 import { C, FONT } from '../../theme';
@@ -39,6 +40,67 @@ function FieldCard({ f, i }: { f: Field; i: number }) {
       </Text>
       <Text style={st.cedit}>Bearbeiten ›</Text>
     </TapTarget>
+  );
+}
+
+type UpdState =
+  | { k: 'idle' }
+  | { k: 'busy'; text: string }
+  | { k: 'msg'; text: string; err?: boolean }
+  | { k: 'available'; info: UpdateInfo };
+
+const mb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
+
+function UpdateSection() {
+  const [st8, setSt8] = useState<UpdState>({ k: 'idle' });
+  const supported = updatesSupported();
+
+  const check = async () => {
+    setSt8({ k: 'busy', text: 'Suche nach Updates …' });
+    try {
+      const r = await checkForUpdate();
+      if (r.kind === 'available') setSt8({ k: 'available', info: r.info });
+      else setSt8({ k: 'msg', text: 'Die App ist auf dem neuesten Stand.' });
+    } catch {
+      setSt8({ k: 'msg', text: 'Keine Verbindung. Bitte WLAN prüfen und noch einmal versuchen.', err: true });
+    }
+  };
+
+  const install = async (info: UpdateInfo) => {
+    setSt8({ k: 'busy', text: `Version ${info.version} wird geladen (${mb(info.sizeBytes)}) …` });
+    try {
+      await downloadAndInstall(info);
+      setSt8({ k: 'msg', text: 'Bitte im folgenden Fenster „Installieren“ bzw. „Aktualisieren“ antippen. Sätze, Fotos und Einstellungen bleiben erhalten.' });
+    } catch (e) {
+      setSt8({ k: 'msg', text: e instanceof Error && e.message ? e.message : 'Das Update konnte nicht geladen werden.', err: true });
+    }
+  };
+
+  return (
+    <Section
+      title="App-Version und Updates"
+      hint={
+        supported
+          ? 'Sucht nur auf Knopfdruck im Internet nach einer neuen Version. Sätze, Fotos und Einstellungen bleiben beim Update erhalten.'
+          : 'Updates aus der App gibt es nur für die installierte Android-App (nicht in Expo Go und nicht im Browser).'
+      }
+    >
+      <Row>
+        <Text style={s.label}>Version {currentVersion()}</Text>
+        {supported && st8.k !== 'busy' ? <SButton title="Nach Update suchen" testID="update-check" onPress={() => void check()} /> : null}
+        {st8.k === 'busy' ? <Text style={st.note}>{st8.text}</Text> : null}
+        {st8.k === 'msg' ? <Text style={[st.note, st8.err ? s.err : s.msg]}>{st8.text}</Text> : null}
+      </Row>
+      {st8.k === 'available' ? (
+        <>
+          <Text style={s.msg}>Neue Version {st8.info.version} verfügbar ({mb(st8.info.sizeBytes)}).</Text>
+          {st8.info.notes ? <Text style={[s.p, { marginTop: 6 }]}>{st8.info.notes}</Text> : null}
+          <Row>
+            <SButton title="Jetzt aktualisieren" primary testID="update-install" onPress={() => void install(st8.info)} />
+          </Row>
+        </>
+      ) : null}
+    </Section>
   );
 }
 
@@ -181,6 +243,8 @@ export default function SettingsScreen() {
             {pinMsg ? <Text style={pinMsg.err ? s.err : s.msg}>{pinMsg.text}</Text> : null}
           </Row>
         </Section>
+
+        <UpdateSection />
       </ScrollView>
     </KeyboardAvoidingView>
   );

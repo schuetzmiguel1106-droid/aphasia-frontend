@@ -25,6 +25,8 @@ verständigen können – mit Pflegekräften, Familie und Besuch.
   und Handseite an. Die PIN schützt vor versehentlichem Öffnen.
 - **Bleibt auf dem Gerät:** Keine Konten, keine Cloud, keine Internetverbindung nötig.
   Alle Daten und Fotos liegen nur auf dem Tablet.
+- **Updates aus den Einstellungen (Android):** „Nach Update suchen“ holt eine neue Version
+  von GitHub. Nur dieser Knopf geht ins Internet; Daten werden dabei nicht übertragen.
 
 Die App läuft auf iPad und Android-Tablets im Querformat.
 
@@ -128,29 +130,71 @@ sind auch die Testdaten weg.
 ```bash
 npm run typecheck   # TypeScript
 npm run lint        # ESLint
-npm test            # Unit-Tests (Schmerzsatz, Tipp-Filter, Feldregeln, Skalierung, TapTarget)
+npm test            # Unit-Tests (Schmerzsatz, Tipp-Filter, Feldregeln, Skalierung, Versionen, TapTarget)
 npx expo export --platform android   # baut das Bundle?
 ```
 
-## Android-APK bauen (für den Dauereinsatz, kostenlos)
+## Android-APK bauen und Updates verteilen (kostenlos)
 
 Die APK läuft eigenständig auf dem Tablet – ohne Mac, ohne Expo Go, ohne Internet.
 
-1. Einmalig **Android Studio** installieren (bringt Android SDK und Java mit) und darin
-   über den SDK Manager ein aktuelles Android SDK installieren.
-2. APK bauen:
+### Einmalig
+
+1. **Android Studio** installieren (bringt Android SDK und Java mit) oder nur die
+   Kommandozeilen-Werkzeuge. Erwartet werden JDK 17 und `~/Library/Android/sdk`
+   (anders: `JAVA_HOME` bzw. `ANDROID_HOME` setzen).
+2. **Signatur-Schlüssel** anlegen. Er liegt außerhalb des Repos unter `~/.sprechhilfe/`:
+   `sprechhilfe-release.keystore` und `keystore.properties`
+   (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
 
    ```bash
-   npx expo run:android --variant release
+   mkdir -p ~/.sprechhilfe && keytool -genkeypair -v -storetype PKCS12 \
+     -keystore ~/.sprechhilfe/sprechhilfe-release.keystore -alias sprechhilfe \
+     -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Sprechhilfe, O=Sprechhilfe, C=DE"
    ```
 
-3. Die Datei liegt unter `android/app/build/outputs/apk/release/app-release.apk`.
-4. Auf das Tablet kopieren (USB, Cloud-Ordner) oder bei angeschlossenem Tablet direkt
-   installieren: `adb install android/app/build/outputs/apk/release/app-release.apk`.
-   Am Tablet „Installation aus unbekannten Quellen“ erlauben.
+   **Beide Dateien sicher aufbewahren (z. B. Passwort-Manager + USB-Stick).** Android
+   installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist. Ist der
+   Schlüssel weg, muss die App auf jedem Tablet gelöscht und neu installiert werden –
+   dabei gehen die Daten auf dem Tablet verloren.
+3. Für das Veröffentlichen: GitHub CLI anmelden (`gh auth login`).
+
+### Neue Version bauen
+
+```bash
+scripts/release-android.sh 1.0.1
+```
+
+Das Skript setzt die Version in `app.json` (und zählt `versionCode` hoch), prüft den Code
+(TypeScript, Lint, Tests), erzeugt `android/`, baut die signierte APK und legt sie unter
+`builds/Sprechhilfe-1.0.1.apk` ab. Ohne Versionsnummer baut es die aktuelle Version neu.
+
+### Veröffentlichen
+
+Änderungen committen, dann:
+
+```bash
+NOTES="Was ist neu – erscheint in der App" scripts/release-android.sh 1.0.1 --publish
+```
+
+Das legt auf GitHub das Release `v1.0.1` mit der APK an. Auf den Tablets:
+Einstellungen → **Nach Update suchen** → **Jetzt aktualisieren** → im Android-Fenster
+„Aktualisieren“ antippen. Beim ersten Mal fragt Android, ob die Sprechhilfe Apps installieren
+darf („Aus dieser Quelle zulassen“). Sätze, Fotos und Einstellungen bleiben erhalten.
+
+Die App fragt `https://api.github.com/repos/<repo>/releases/latest` ab (Repo steht in
+`app.json` unter `extra.updates.githubRepo`) und nimmt die erste `.apk` des Releases.
+Das Repo muss öffentlich sein.
+
+### Erstinstallation auf einem Tablet
+
+APK auf das Tablet bringen (Mail, Cloud-Ordner, USB oder Download von der GitHub-Release-Seite),
+antippen, „Installation aus unbekannten Quellen“ erlauben. Bei angeschlossenem Tablet:
+`adb install builds/Sprechhilfe-1.0.1.apk`.
 
 `android/` und `ios/` werden beim Bauen erzeugt und nicht von Hand bearbeitet
-(sie stehen in `.gitignore`).
+(sie stehen in `.gitignore`). Anpassungen am Android-Build (Signatur, nur ARM-Code)
+stehen im Config-Plugin `plugins/withReleaseSigning.js`.
 
 ## Aufbau
 
@@ -164,7 +208,9 @@ src/components/          TapTarget (Tipp-Logik), Stage (Skalierung), Header, Yes
 src/content/             feste Inhalte: Startkacheln, Körperstellen, Symbole
 src/pictograms/          Piktogramme aus dem Entwurf (data.ts ist automatisch übertragen)
 src/domain/              reine Logik + Tests: composePain, tapFilter, fieldRules
-src/services/            db (SQLite), photos (Dateien), speech (expo-speech), pin (SHA-256 + Salt)
+src/services/            db (SQLite), photos (Dateien), speech (expo-speech), pin (SHA-256 + Salt), updates (GitHub-Releases)
+scripts/                 release-android.sh (APK bauen + veröffentlichen)
+plugins/                 withReleaseSigning.js (Signatur der Release-APK)
 src/state/               Zustand-Store und Navigation
 src/theme/               Farben, Schrift, Skalierung
 ```
@@ -177,6 +223,7 @@ Browser-Vorschau nutzt ersatzweise localStorage (`*.web.ts`-Dateien).
 
 Fertig: M0–M4 (Start, Sprache, Ja/Nein, Schmerzen vorne/hinten, Rückgängig, PIN,
 Einstellungen, Hand links/rechts, Sprechtempo, Stimme, obere Sätze, eigene Felder mit
-Satz oder Seite, Fotos/Symbole, Tipp-Filter, Querformat, Vollbild, Bildschirm bleibt an).
+Satz oder Seite, Fotos/Symbole, Tipp-Filter, Querformat, Vollbild, Bildschirm bleibt an),
+signierte Android-APK, Updates über GitHub-Releases.
 
 Offen: M5 Sicherung (Export/Import), M6 Geräte- und Nutzertest.
