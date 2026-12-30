@@ -35,4 +35,30 @@ export const MIGRATIONS: string[] = [
     text    TEXT NOT NULL
   );
   `,
+  // v2: 12 statt 4 eigene Felder. SQLite kann CHECK nicht ändern, deshalb Tabellen neu anlegen und Daten übernehmen.
+  // Zusätzliche Felder fehlen hier bewusst: ohne Zeile gilt ein Feld als leer, und der Erststart legt sie an.
+  `
+  CREATE TABLE page_item_old AS SELECT id, slot, position, text, image_id FROM page_item;
+  DROP TABLE page_item;
+  CREATE TABLE field_new (
+    slot       INTEGER PRIMARY KEY NOT NULL CHECK (slot BETWEEN 0 AND 11),
+    type       TEXT NOT NULL CHECK (type IN ('leer', 'satz', 'seite')),
+    text       TEXT NOT NULL DEFAULT '',
+    image_id   TEXT REFERENCES image(id),
+    updated_at TEXT NOT NULL
+  );
+  INSERT INTO field_new (slot, type, text, image_id, updated_at) SELECT slot, type, text, image_id, updated_at FROM field;
+  DROP TABLE field;
+  ALTER TABLE field_new RENAME TO field;
+  CREATE TABLE page_item (
+    id        INTEGER PRIMARY KEY,
+    slot      INTEGER NOT NULL REFERENCES field(slot) ON DELETE CASCADE,
+    position  INTEGER NOT NULL CHECK (position BETWEEN 0 AND 7),
+    text      TEXT NOT NULL,
+    image_id  TEXT REFERENCES image(id),
+    UNIQUE (slot, position)
+  );
+  INSERT INTO page_item (id, slot, position, text, image_id) SELECT id, slot, position, text, image_id FROM page_item_old;
+  DROP TABLE page_item_old;
+  `,
 ];

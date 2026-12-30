@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PicView } from '../../components/PicView';
 import { Row, s, SButton, Section, Seg } from '../../components/SettingsUi';
 import { TapTarget } from '../../components/TapTarget';
-import { SLOT_COLORS, SPEECH_RATES, START_TILES, TOP_IDS } from '../../content/startTiles';
+import { PAGE1_FIELDS, SLOT_COLORS, SPEECH_RATES, START_TILES, TOP_IDS } from '../../content/startTiles';
 import { fieldUsable, isValidPin } from '../../domain/fieldRules';
 import type { Field, Hand } from '../../domain/types';
 import { Pictogram } from '../../pictograms';
@@ -15,6 +15,12 @@ import { goSettings, goStart } from '../../state/nav';
 import { C, FONT } from '../../theme';
 
 const isGerman = (v: Voice) => /^de([-_]|$)/i.test(v.language);
+
+const FIELD_ROWS = [
+  { title: 'Seite 1, untere Reihe', from: 0 },
+  { title: 'Seite 2, obere Reihe', from: PAGE1_FIELDS },
+  { title: 'Seite 2, untere Reihe', from: PAGE1_FIELDS + 4 },
+];
 
 function FieldCard({ f, i }: { f: Field; i: number }) {
   const used = fieldUsable(f);
@@ -156,14 +162,19 @@ export default function SettingsScreen() {
         ) : null}
 
         <Section
-          title="Eigene Felder auf dem Startbildschirm (untere Reihe)"
-          hint="Jedes Feld spricht entweder direkt einen Satz oder öffnet eine eigene Seite mit bis zu 8 Sätzen. Bitte immer ein Bild hinzufügen – am besten ein Foto –, weil die Nutzerin nicht lesen kann."
+          title="Eigene Felder auf dem Startbildschirm"
+          hint="Jedes Feld spricht einen Satz. Seite 2 erscheint über den gelben Knopf oben auf dem Startbildschirm und bleibt offen, bis wieder umgeschaltet wird. Bitte immer ein Bild hinzufügen – am besten ein Foto –, weil die Nutzerin nicht lesen kann."
         >
-          <View style={st.cards}>
-            {config.custom.map((f, i) => (
-              <FieldCard key={i} f={f} i={i} />
-            ))}
-          </View>
+          {FIELD_ROWS.map(({ title, from }) => (
+            <View key={from} style={st.group}>
+              <Text style={st.gt}>{title}</Text>
+              <View style={st.cards}>
+                {config.custom.slice(from, from + 4).map((f, k) => (
+                  <FieldCard key={from + k} f={f} i={from + k} />
+                ))}
+              </View>
+            </View>
+          ))}
         </Section>
 
         <Section title="Bedienung">
@@ -197,11 +208,11 @@ export default function SettingsScreen() {
               <Text style={st.note}>Stimmen werden gesucht …</Text>
             ) : voices.length === 0 ? (
               <Text style={[st.note, { color: C.danger }]}>
-                Keine deutsche Stimme gefunden. iPad: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch.
+                Keine deutsche Stimme auf dem Gerät gefunden. iPad: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch.
                 Android: Einstellungen → Sprachausgabe → Sprachdaten für Deutsch installieren.
               </Text>
             ) : (
-              <Seg<string> testID="voice" value={config.voiceId ?? ''} options={voiceOptions} onChange={(v) => void setVoice(v || null)} />
+              <Seg<string> testID="voice" value={voiceOptions.some((o) => o.value === config.voiceId) ? config.voiceId! : ''} options={voiceOptions} onChange={(v) => void setVoice(v || null)} />
             )}
           </Row>
         </Section>
@@ -253,6 +264,8 @@ export default function SettingsScreen() {
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   body: { gap: 16 },
+  group: { marginBottom: 18, gap: 8 },
+  gt: { fontFamily: FONT.bold, fontSize: 18, color: C.ink },
   cards: { flexDirection: 'row', gap: 14 },
   card: {
     flex: 1,

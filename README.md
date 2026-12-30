@@ -13,9 +13,9 @@ verständigen können – mit Pflegekräften, Familie und Besuch.
 - **Schmerzen zeigen:** Eine Körperfigur von vorne und von hinten. Körperstelle antippen,
   Stärke wählen (gar nicht, ein bisschen, stark) – daraus entsteht ein Satz wie
   „Am Bauch tut es weh.“
-- **Eigene Felder der Familie:** Vier Felder lassen sich frei belegen, mit einem Foto oder
-  Symbol. Ein Feld spricht entweder direkt einen Satz oder öffnet eine eigene Seite mit bis
-  zu acht Sätzen.
+- **Eigene Felder der Familie:** Zwölf Felder lassen sich frei belegen, jedes mit einem Satz
+  und einem Foto oder Symbol. Vier liegen auf Seite 1, acht auf Seite 2. Umgeschaltet wird mit
+  einem großen Knopf oben (kein Wischen); die Seite bleibt offen, bis wieder umgeschaltet wird.
 - **Ohne Schrift bedienbar:** Alles, was die Person selbst benutzt, funktioniert nur mit
   Bildern, Farben und Sprachausgabe.
 - **Für unsichere Hände gemacht:** Ausgelöst wird erst beim Loslassen. Aufliegende Hände,
@@ -33,7 +33,8 @@ Die App läuft auf iPad und Android-Tablets im Querformat.
 ## Technik
 
 React Native mit Expo SDK 58, TypeScript, Expo Router, SQLite (`expo-sqlite`),
-Sprachausgabe über die Stimmen des Geräts (`expo-speech`).
+Sprachausgabe über die Stimmen des Geräts (`expo-speech`). Android-Online-Stimmen (`…-network`)
+werden nicht angeboten und nicht gewählt, damit Sätze auf dem Tablet bleiben.
 
 **Kostenfrei:** kein Apple Developer Program, kein TestFlight, kein EAS, keine
 kostenpflichtigen Dienste.
@@ -200,9 +201,9 @@ stehen im Config-Plugin `plugins/withReleaseSigning.js`.
 
 ```
 src/app/                 Bildschirme (Expo Router)
-  index.tsx              Start
+  index.tsx              Start (Seite 1 und 2)
   schmerz.tsx            Schmerzen (Figur vorne + hinten)
-  seite/[slot].tsx       eigene Seite eines Feldes
+  seite/[slot].tsx       eigene Seite eines Feldes (nur noch für früher angelegte Felder)
   einstellungen/         pin.tsx, index.tsx, feld/[slot].tsx
 src/components/          TapTarget (Tipp-Logik), Stage (Skalierung), Header, YesNo, Tile, BodyFigure …
 src/content/             feste Inhalte: Startkacheln, Körperstellen, Symbole

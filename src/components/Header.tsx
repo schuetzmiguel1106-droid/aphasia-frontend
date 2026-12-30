@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../pictograms';
 import { useApp } from '../state/appStore';
 import { C, FONT } from '../theme';
+import { PageButton } from './PageButton';
 import { TapTarget } from './TapTarget';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
   onGear?: () => void;
 }
 
-/** Kopfzeile: (Haus) · Sprechen · Zahnrad bzw. Rückgängig · Satzzeile. Folgt der beweglichen Hand. */
+/** Kopfzeile: Start: Sprechen · Seite umschalten · Satzzeile · Zahnrad. Sonst: Haus · Sprechen · Rückgängig · Satzzeile. Folgt der beweglichen Hand. */
 export function Header({ main = false, placeholder = '', onHome, onGear }: Props) {
   const sentence = useApp((s) => s.sentence);
   const canUndo = useApp((s) => s.history.length > 0);
@@ -20,7 +21,8 @@ export function Header({ main = false, placeholder = '', onHome, onGear }: Props
   const undo = useApp((s) => s.undo);
 
   const base = main ? 44 : 38;
-  const size = sentence.length > 44 ? base * 0.8 : sentence.length > 32 ? base * 0.9 : base;
+  const long = sentence.length > 70;
+  const size = long ? base * 0.64 : sentence.length > 44 ? base * 0.8 : sentence.length > 32 ? base * 0.9 : base;
 
   return (
     <View style={[styles.hdr, { height: main ? 140 : 120, flexDirection: hand === 'rechts' ? 'row-reverse' : 'row' }]}>
@@ -33,9 +35,7 @@ export function Header({ main = false, placeholder = '', onHome, onGear }: Props
         <Icon id="speak" size={main ? 92 : 84} color={C.white} />
       </TapTarget>
       {main ? (
-        <TapTarget label="Einstellungen" testID="btn-gear" onTap={onGear ?? (() => {})} style={[styles.btn, styles.gear]}>
-          <Icon id="gear" size={66} color={C.muted} />
-        </TapTarget>
+        <PageButton />
       ) : (
         <TapTarget
           label="Rückgängig"
@@ -48,13 +48,19 @@ export function Header({ main = false, placeholder = '', onHome, onGear }: Props
       )}
       <View style={styles.sentence} accessibilityLiveRegion="polite" testID="sentence">
         {sentence ? (
-          <Text style={[styles.txt, { fontSize: size, lineHeight: size * 1.12 }]} numberOfLines={3}>
+          <Text style={[styles.txt, { fontSize: size, lineHeight: size * 1.12 }]} numberOfLines={long ? 4 : 3}>
             {sentence}
           </Text>
         ) : (
           <Text style={styles.ph}>{placeholder}</Text>
         )}
       </View>
+      {main ? (
+        // Auf der Seite der ruhenden Hand: wird seltener versehentlich getroffen.
+        <TapTarget label="Einstellungen" testID="btn-gear" onTap={onGear ?? (() => {})} style={[styles.btn, styles.gear]}>
+          <Icon id="gear" size={66} color={C.muted} />
+        </TapTarget>
+      ) : null}
     </View>
   );
 }

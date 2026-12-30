@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
-import { TOP_IDS, TopTileId } from '../../content/startTiles';
+import { FIELD_COUNT, TOP_IDS, TopTileId } from '../../content/startTiles';
 import type { Field, FieldType, Hand, Pic } from '../../domain/types';
 import { DEFAULT_PIN, hashPin, newSalt } from '../pin';
 import { defaultConfig } from './defaults';
@@ -34,7 +34,7 @@ async function migrate(db: SQLite.SQLiteDatabase) {
   }
 }
 
-/** Erststart: 4 leere Felder, Standardsätze oben, PIN 1234 (gehasht), Hand links, Tempo normal. */
+/** Erststart: leere Felder, Standardsätze oben, PIN 1234 (gehasht), Hand links, Tempo normal. */
 async function seed(db: SQLite.SQLiteDatabase) {
   const has = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM field');
   if (has && has.n > 0) return;
@@ -42,7 +42,7 @@ async function seed(db: SQLite.SQLiteDatabase) {
   const salt = newSalt();
   const hash = await hashPin(DEFAULT_PIN, salt);
   await db.withExclusiveTransactionAsync(async (tx) => {
-    for (let slot = 0; slot < 4; slot++) {
+    for (let slot = 0; slot < FIELD_COUNT; slot++) {
       await tx.runAsync('INSERT INTO field (slot, type, text, image_id, updated_at) VALUES (?, ?, ?, NULL, ?)', slot, 'leer', '', now());
     }
     for (const id of TOP_IDS) await tx.runAsync('INSERT INTO top_sentence (tile_id, text) VALUES (?, ?)', id, d.top[id]);
@@ -93,7 +93,7 @@ class SqliteRepo implements Repo {
        FROM field f LEFT JOIN image i ON i.id = f.image_id ORDER BY f.slot`,
     );
     for (const f of fields) {
-      if (f.slot < 0 || f.slot > 3) continue;
+      if (f.slot < 0 || f.slot >= FIELD_COUNT) continue;
       config.custom[f.slot] = { type: f.type, text: f.text, pic: toPic(f), items: [] };
     }
     const items = await db.getAllAsync<{ slot: number; position: number; text: string } & ImgCols>(

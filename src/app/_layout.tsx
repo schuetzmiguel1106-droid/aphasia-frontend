@@ -11,12 +11,15 @@ import { useApp } from '../state/appStore';
 import { goStart } from '../state/nav';
 import { C } from '../theme';
 
-/** Android-Zurück-Taste: Nutzerbildschirme → Start, Feld bearbeiten → Abbrechen, Start → nichts. */
+/** Android-Zurück-Taste: Nutzerbildschirme → Start, Feld bearbeiten → Abbrechen, Start Seite 2 → Seite 1, Start → nichts. */
 function useBackButton(pathname: string) {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (pathname === '/') return true;
+      if (pathname === '/') {
+        useApp.getState().setStartPage(0);
+        return true;
+      }
       if (pathname.startsWith('/einstellungen/feld')) router.replace('/einstellungen');
       else goStart('');
       return true;

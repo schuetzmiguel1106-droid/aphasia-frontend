@@ -21,6 +21,8 @@ interface AppState extends Snap {
   config: Config;
   pinIsDefault: boolean;
   history: Snap[];
+  /** Seite des Startbildschirms: 0 = feste Kacheln + 4 Felder, 1 = weitere 8 Felder */
+  startPage: 0 | 1;
 
   init(): Promise<void>;
   /** Neuer Satz auf dem aktuellen Bildschirm (mit Rückgängig-Verlauf), wird sofort gesprochen. */
@@ -29,6 +31,7 @@ interface AppState extends Snap {
   enter(text?: string): void;
   undo(): void;
   speakAgain(): void;
+  setStartPage(p: 0 | 1): void;
 
   setHand(h: Hand): Promise<void>;
   setRate(r: number): Promise<void>;
@@ -53,6 +56,7 @@ export const useApp = create<AppState>((set, get) => ({
   region: null,
   level: null,
   history: [],
+  startPage: 0,
 
   async init() {
     try {
@@ -77,7 +81,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   enter(text = '') {
-    set({ sentence: text, history: [], region: null, level: null });
+    set({ sentence: text, history: [], region: null, level: null, startPage: 0 });
     if (text) speech.speak(text);
     else speech.stop();
   },
@@ -91,6 +95,10 @@ export const useApp = create<AppState>((set, get) => ({
 
   speakAgain() {
     speech.speak(get().sentence);
+  },
+
+  setStartPage(startPage) {
+    set({ startPage });
   },
 
   async setHand(hand) {

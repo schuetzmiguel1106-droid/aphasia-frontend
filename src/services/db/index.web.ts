@@ -37,7 +37,7 @@ class WebRepo implements Repo {
     const s = this.read();
     if (s) {
       const d = defaultConfig();
-      s.config = { ...d, ...s.config, top: { ...d.top, ...s.config.top } };
+      s.config = { ...d, ...s.config, top: { ...d.top, ...s.config.top }, custom: d.custom.map((f, i) => s.config.custom?.[i] ?? f) };
       return s;
     }
     const salt = newSalt();

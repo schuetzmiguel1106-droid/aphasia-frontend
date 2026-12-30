@@ -28,14 +28,6 @@ export const DEFAULT_TOP: Record<TopTileId, string> = {
   toilette: 'Ich brauche Hilfe bei der Toilette.',
 };
 
-/** Farben der 4 eigenen Felder (untere Reihe). */
-export const SLOT_COLORS: [string, string][] = [
-  ['#FFF7DB', '#F1D98A'],
-  ['#E3EFFC', '#B7D2F2'],
-  ['#F6E6F4', '#E5C2E0'],
-  ['#E2F3E8', '#B3DEC2'],
-];
-
 /** Farben der bis zu 8 Sätze einer eigenen Seite (wie die Wunde-Kacheln im Entwurf). */
 export const ITEM_COLORS: [string, string][] = [
   ['#E3EFFC', '#B7D2F2'],
@@ -46,6 +38,21 @@ export const ITEM_COLORS: [string, string][] = [
   ['#FFF7DB', '#F1D98A'],
   ['#F6E6F4', '#E5C2E0'],
   ['#E9EDF1', '#C9D2DB'],
+];
+
+/** Eigene Felder: 4 auf Seite 1 (untere Reihe) und 8 auf Seite 2. */
+export const PAGE1_FIELDS = 4;
+export const FIELD_COUNT = 12;
+
+/** Farben der eigenen Felder: 4 auf Seite 1, 8 auf Seite 2. */
+export const SLOT_COLORS: [string, string][] = [
+  ['#FFF7DB', '#F1D98A'],
+  ['#E3EFFC', '#B7D2F2'],
+  ['#F6E6F4', '#E5C2E0'],
+  ['#E2F3E8', '#B3DEC2'],
+  ...ITEM_COLORS.slice(0, 7),
+  // Das Grau der achten Satz-Farbe sähe hier wie ein leeres Feld aus.
+  ['#FBE0EA', '#EDB4C9'],
 ];
 
 /** Symbole, die die Familie für eigene Felder wählen kann. */

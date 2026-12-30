@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PicView } from '../../../components/PicView';
 import { Row, s, SButton, Section, Seg } from '../../../components/SettingsUi';
 import { TapTarget } from '../../../components/TapTarget';
-import { MAX_ITEMS, SYMBOLS } from '../../../content/startTiles';
+import { FIELD_COUNT, MAX_ITEMS, PAGE1_FIELDS, SYMBOLS } from '../../../content/startTiles';
 import { finalizeDraft } from '../../../domain/fieldRules';
 import type { Field, FieldType, Pic } from '../../../domain/types';
 import { Pictogram } from '../../../pictograms';
@@ -53,10 +53,11 @@ function PicEditor({
 export default function EditField() {
   const insets = useSafeAreaInsets();
   const { slot } = useLocalSearchParams<{ slot: string }>();
-  const idx = Math.max(0, Math.min(3, Number(slot) || 0));
-  const hand = useApp((x) => x.config.hand);
+  const idx = Math.max(0, Math.min(FIELD_COUNT - 1, Number(slot) || 0));
   const saveField = useApp((x) => x.saveField);
   const [draft, setDraft] = useState<Field>(() => clone(useApp.getState().config.custom[idx]));
+  // „Eigene Seite“ gibt es nur noch für Felder, die schon so angelegt sind.
+  const [hadPage] = useState(draft.type === 'seite');
   const [msg, setMsg] = useState('');
   const [picker, setPicker] = useState<Target | null>(null);
   const [saving, setSaving] = useState(false);
@@ -107,6 +108,8 @@ export default function EditField() {
     }
   };
 
+  const place = idx < PAGE1_FIELDS ? 'Seite 1, untere Reihe' : idx < PAGE1_FIELDS + 4 ? 'Seite 2, obere Reihe' : 'Seite 2, untere Reihe';
+
   const editor = (t: Target, pic: Pic | null) => (
     <PicEditor
       pic={pic}
@@ -123,7 +126,7 @@ export default function EditField() {
         <View style={{ flex: 1 }}>
           <Text style={s.title}>Feld {idx + 1} bearbeiten</Text>
           <Text style={s.sub}>
-            Untere Reihe des Startbildschirms, {idx + 1}. Feld von {hand === 'rechts' ? 'rechts' : 'links'}
+            {place}, {(idx % 4) + 1}. Feld von links
           </Text>
         </View>
         <View style={st.actions}>
@@ -141,7 +144,7 @@ export default function EditField() {
             options={[
               { value: 'leer', label: 'Leer lassen' },
               { value: 'satz', label: 'Einen Satz sprechen' },
-              { value: 'seite', label: 'Eigene Seite öffnen' },
+              ...(hadPage ? [{ value: 'seite' as const, label: 'Eigene Seite öffnen' }] : []),
             ]}
             onChange={setType}
           />
