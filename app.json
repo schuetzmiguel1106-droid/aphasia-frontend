@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sprechhilfe",
     "slug": "aphasie-app",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -21,7 +21,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "de.sprechhilfe.app",
       "backgroundColor": "#EDF0F3",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ]
